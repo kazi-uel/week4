@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const MONGO_URI ='mongodb+srv://kaziaritro:1404@week4.xbltjyw.mongodb.net/';
+const MONGO_URI ='mongodb+srv://kaziaritro:1404@assessmentdb.vbrplyo.mongodb.net/';
 // Define the schema
 const PersonSchema = new mongoose.Schema({
     name: {
