@@ -1,6 +1,8 @@
+// CN5006 Week 4
 const mongoose = require('mongoose');
 const MONGO_URI ='mongodb+srv://kaziaritro:1404@assessmentdb.vbrplyo.mongodb.net/';
-// Define the schema
+
+
 const PersonSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -8,10 +10,11 @@ const PersonSchema = new mongoose.Schema({
     },
     age: Number,
     gender: String,
-    salary: Number
+    salary: Number,
+    city: String
 });
 
-// Create the model and collection reference
+// Create Model using the existing collection
 const Person = mongoose.model(
     "Person",
     PersonSchema,
@@ -19,133 +22,73 @@ const Person = mongoose.model(
 );
 
 
-// TASK 1: Insert one document
-async function insertOne() {
+async function addCityValues() {
 
-    const doc1 = new Person({
-        name: "NHQ",
-        age: 32,
-        gender: "Male",
-        salary: 1234
-    });
-
-    const savedDoc = await doc1.save();
-
-    console.log("One document inserted");
-    console.log(savedDoc);
-}
-
-
-// TASK 2: Insert multiple documents
-async function insertMany() {
-
-    const manyPersons = [
+    const cities = [
+        {
+            name: "NHQ",
+            age: 32,
+            gender: "Male",
+            salary: 1234,
+            city: "London"
+        },
         {
             name: "SimonNHQ",
             age: 42,
             gender: "Male",
-            salary: 3456
-        },
-        {
-            name: "NeeshaNN",
-            age: 53,
-            gender: "Female",
-            salary: 1000
+            salary: 3456,
+            city: "Manchester"
         },
         {
             name: "MaryNHQ",
             age: 27,
             gender: "Female",
-            salary: 5402
-        },
-        {
-            name: "MikeNJQ",
-            age: 40,
-            gender: "Male",
-            salary: 4519
+            salary: 5402,
+            city: "Birmingham"
         }
     ];
 
-    const result = await Person.insertMany(manyPersons);
+    for (const person of cities) {
 
-    console.log("Many documents inserted");
-    console.log(result);
+        await Person.updateOne(
+            { name: person.name },
+            {
+                $set: { city: person.city },
+                $setOnInsert: {
+                    age: person.age,
+                    gender: person.gender,
+                    salary: person.salary
+                }
+            },
+            { upsert: true }
+        );
+
+    }
+
+    console.log("City values added successfully");
 }
 
 
-// TASK 3: Display up to five documents
-async function findAll() {
+// 3. Create a query to find people from a specific city
 
-    const docs = await Person.find({})
-        .sort({ salary: 1 })
-        .select("name salary age")
-        .limit(5);
+async function findPeopleByCity() {
 
-    console.log("Showing documents:");
-
-    docs.forEach(doc => {
-        console.log(doc.age, doc.name, doc.salary);
-    });
-}
-
-
-// TASK 4: Find females aged 30 or above
-async function findFemalesOver30() {
-
-    const givenAge = 30;
+    const selectedCity = "London";
 
     const docs = await Person.find({
-        gender: "Female",
-        age: { $gte: givenAge }
-    })
-        .sort({ salary: 1 })
-        .select("name salary age")
-        .limit(10);
+        city: selectedCity
+    }).select("name age gender salary city");
 
-    console.log(`Females aged ${givenAge} or above:`);
+    console.log("People from " + selectedCity + ":");
 
     docs.forEach(doc => {
-        console.log(doc.age, doc.name, doc.salary);
+        console.log(doc);
     });
 }
 
 
-// TASK 5: Count all documents
-async function countDocuments() {
+// Main Function
 
-    const count = await Person.countDocuments();
-
-    console.log("Total Documents Count:", count);
-}
-
-
-// TASK 6: Delete documents where age is 45 or above
-// The manual's example code uses $gte: 45,
-// although its written description mentions a different threshold.
-async function deleteManyPersons() {
-
-    const result = await Person.deleteMany({
-        age: { $gte: 45 }
-    });
-
-    console.log("Deleted documents:", result);
-}
-
-
-// TASK 7: Update all female salaries to 5555
-async function updateManyPersons() {
-
-    const result = await Person.updateMany(
-        { gender: "Female" },
-        { $set: { salary: 5555 } }
-    );
-
-    console.log("Update successful");
-    console.log(result);
-}
-
-
-// MAIN FUNCTION
 async function main() {
 
     try {
@@ -154,19 +97,9 @@ async function main() {
 
         console.log("Connected to MongoDB");
 
-        await insertOne();
+        await addCityValues();
 
-        await insertMany();
-
-        await findAll();
-
-        await findFemalesOver30();
-
-        await countDocuments();
-
-        await deleteManyPersons();
-
-        await updateManyPersons();
+        await findPeopleByCity();
 
     } catch (err) {
 
@@ -177,6 +110,7 @@ async function main() {
         await mongoose.connection.close();
 
         console.log("Connection closed");
+
     }
 }
 
